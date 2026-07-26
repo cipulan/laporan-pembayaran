@@ -1,0 +1,43 @@
+# Dependencies
+node_modules/
+
+# Build output
+build/
+dist/
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+
+# Google credentials
+*.json
+!package.json
+!package-lock.json
+!tsconfig.json
+!swagger.json
+!metadata.json
+
+# Logs
+logs/
+*.log
+
+# Session files
+session-*.md
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+
+# Test files
+test-*.ts
+
+# Temporary files
+*.zip
+
+# Coverage
+coverage/

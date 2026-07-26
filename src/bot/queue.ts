@@ -1,0 +1,131 @@
+import { Queue, Worker } from 'bullmq';
+import { getRedisClient } from './redis';
+import { PaymentJobData } from '../types';
+import { downloadWahaMedia } from './waha';
+import { appendTransaction } from './sheets';
+import { generateReceiptPDF } from './pdf';
+import { uploadToB2, uploadBuktiTransferB2 } from './s3';
+import { sendWahaMessage, sendWahaMessageToMultiple } from './waha';
+import { createModuleLogger } from '../utils/logger';
+
+const log = createModuleLogger('queue');
+
+function generateFileName(ext: string): string {
+  const now = new Date();
+  const date = now.toISOString().slice(0, 10).replace(/-/g, '');
+  const time = now.toTimeString().slice(0, 8).replace(/:/g, '');
+  return `${date}_${time}.${ext}`;
+}
+
+let paymentQueue: Queue | null = null;
+
+export function getPaymentQueue(): Queue | null {
+  const redis = getRedisClient();
+  if (!paymentQueue && redis) {
+    paymentQueue = new Queue('paymentQueue', { connection: redis });
+    paymentQueue.on('error', (err: any) => {
+      log.warn({ error: err.message }, 'Queue error');
+      if (err.message && err.message.includes('NOAUTH')) {
+        log.warn('Queue: Authentication required but not provided. Closing queue.');
+        paymentQueue?.close();
+      }
+    });
+  }
+  return paymentQueue;
+}
+
+export function startWorker() {
+  const redis = getRedisClient();
+  if (!redis) {
+    log.warn('Cannot start BullMQ worker: Redis is not configured.');
+    return;
+  }
+
+  const worker = new Worker('paymentQueue', async (job) => {
+    const data = job.data as PaymentJobData;
+    log.info({ jobId: job.id, userId: data.phone }, 'Processing payment job');
+
+    // Step 4: Handle Media Attachment (Bukti Transfer)
+    let buktiTransferUrl = '';
+    if (data.hasMedia && data.mediaUrl) {
+      const media = await downloadWahaMedia(data.mediaUrl);
+      if (media) {
+        const ext = media.mimeType === 'application/pdf' ? 'pdf' : 
+                    media.mimeType === 'image/png' ? 'png' : 'jpg';
+        buktiTransferUrl = await uploadBuktiTransferB2(
+          generateFileName(ext), 
+          media.mimeType, 
+          media.buffer
+        );
+      }
+    }
+
+    // Step 6: Generate and Upload Receipt (Done before sheets to save URL)
+    const pdfBuffer = await generateReceiptPDF({
+      student_name: data.extractedData.student_name,
+      class_name: data.extractedData.class_name,
+      class_group: data.extractedData.class_group || '',
+      amount: data.extractedData.amount,
+      keterangan: data.extractedData.keterangan,
+    });
+
+    const pdfFileName = generateFileName('pdf');
+    const b2Url = await uploadToB2(pdfFileName, pdfBuffer);
+
+    // Step 5: Data Persistence
+    await appendTransaction({
+      teacher_name: data.teacherName || data.phone,
+      student_name: data.extractedData.student_name,
+      class_name: data.extractedData.class_name,
+      class_group: data.extractedData.class_group || '',
+      amount: data.extractedData.amount,
+      keterangan: data.extractedData.keterangan,
+      b2Url,
+      driveUrl: buktiTransferUrl,
+    });
+
+    // Step 7: User and Admin Notification
+    const userMsg = `Proses berhasil. Laporan pembayaran sebesar: Rp ${data.extractedData.amount.toLocaleString('id-ID')} sudah diterima.
+Terimakasih.`;
+    await sendWahaMessage(data.phone, userMsg);
+
+    const adminRecipients = process.env.ADMIN_PHONE_NUMBER;
+    if (adminRecipients) {
+      const adminMsg = `Pembayaran baru tercatat:
+
+👤 Guru: *${data.teacherName || '-'}*
+👦 Siswa: *${data.extractedData.student_name}*
+🏫 Kelas: *${data.extractedData.class_name} - ${data.extractedData.class_group || '-'}*
+💰 Nominal: *Rp ${data.extractedData.amount.toLocaleString('id-ID')}*
+📝 Keterangan: *${data.extractedData.keterangan || '-'}*
+📎 Bukti transfer: ${buktiTransferUrl ? buktiTransferUrl : '*Tidak ada*'}
+🧾 Nota: ${b2Url}`;
+      await sendWahaMessageToMultiple(adminRecipients, adminMsg);
+    }
+
+    log.info({ jobId: job.id, userId: data.phone, b2Url }, 'Payment job completed');
+
+  }, { 
+    connection: redis,
+    limiter: {
+      max: 10,
+      duration: 1000
+    }
+  });
+
+  worker.on('error', (err: any) => {
+    log.warn({ error: err.message }, 'Worker connection error');
+    if (err.message && err.message.includes('NOAUTH')) {
+      log.warn('Worker: Authentication required but not provided. Closing worker.');
+      worker.close();
+    }
+  });
+
+  worker.on('failed', async (job, err) => {
+    log.error({ jobId: job?.id, error: err.message }, 'Job failed');
+    const adminRecipients = process.env.ADMIN_PHONE_NUMBER;
+    if (adminRecipients) {
+      await sendWahaMessageToMultiple(adminRecipients, `⚠️ System Error: Job ${job?.id} failed.\nError: ${err.message}`);
+    }
+  });
+}

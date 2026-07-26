@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Kwitansi - SD Muh. Purwodiningratan</title>
+    <style>
+        @page {
+            size: A5 landscape;
+            margin: 10mm;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background: #ffffff;
+        }
+
+        .receipt-card {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 12px;
+            border: 1px solid #000;
+        }
+
+        .header-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 6px;
+        }
+
+        .header-table td {
+            vertical-align: middle;
+            border: none;
+        }
+
+        .logo-cell {
+            width: 65px;
+        }
+
+        .logo-img {
+            width: 55px;
+            height: auto;
+        }
+
+        .header-text {
+            text-align: center;
+        }
+
+        .header-text h1 {
+            font-size: 16px;
+            margin: 0 0 2px 0;
+            letter-spacing: 0.5px;
+        }
+
+        .header-text h2 {
+            font-size: 12px;
+            margin: 0 0 2px 0;
+            font-weight: bold;
+        }
+
+        .header-text h4 {
+            font-size: 9px;
+            margin: 0;
+            font-weight: normal;
+            color: #333;
+        }
+
+        hr.divider {
+            border: 0;
+            border-top: 2px solid #000;
+            margin: 8px 0 12px 0;
+        }
+
+        .receipt-number {
+            font-size: 11px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .receipt-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 16px;
+        }
+
+        .receipt-table td {
+            padding: 6px 8px;
+            border: 1px solid #000;
+            font-size: 11px;
+            vertical-align: top;
+        }
+
+        .receipt-table tr td:first-child {
+            width: 28%;
+            background-color: #f9f9f9;
+            font-weight: bold;
+        }
+
+        .footer {
+            width: 100%;
+            margin-top: 6px;
+        }
+
+        .footer-left {
+            float: left;
+            width: 50%;
+        }
+
+        .footer-right {
+            float: right;
+            width: 180px;
+            text-align: center;
+        }
+
+        .amount-box {
+            font-size: 13px;
+            font-weight: bold;
+            padding: 6px 12px;
+            border: 2px solid #000;
+            display: inline-block;
+            background-color: #f5f5f5;
+        }
+
+        .signature-space {
+            height: 40px;
+        }
+
+        .signature-title {
+            font-size: 11px;
+            font-weight: bold;
+        }
+
+        .clearfix::after {
+            content: "";
+            clear: both;
+            display: table;
+        }
+    </style>
+</head>
+<body>
+
+<div class="receipt-card">
+    <!-- Header -->
+    <table class="header-table">
+        <tr>
+            <td class="logo-cell">
+                <img src="https://iili.io/COMl6EG.th.png" alt="Logo" class="logo-img">
+            </td>
+            <td class="header-text">
+                <h1>SD MUH. PURWODININGRATAN</h1>
+                <h2>TERAKREDITASI A</h2>
+                <h4>PURWODININGRATAN NG I 902 D YOGYAKARTA TELP. (0274) 518139</h4>
+            </td>
+            <td class="logo-cell"></td>
+        </tr>
+    </table>
+
+    <hr class="divider" />
+
+    <!-- Receipt Number -->
+    <div class="receipt-number">
+        NO. : {{receiptNumber}}
+    </div>
+
+    <!-- Receipt Table -->
+    <table class="receipt-table">
+        <tr>
+            <td>Sudah diterima Dari</td>
+            <td>{{studentInfo}}</td>
+        </tr>
+        <tr>
+            <td>Banyaknya Uang</td>
+            <td>{{amountInWords}}</td>
+        </tr>
+        <tr>
+            <td>Untuk Pembayaran</td>
+            <td>{{keterangan}}</td>
+        </tr>
+    </table>
+
+    <!-- Footer -->
+    <div class="footer clearfix">
+        <div class="footer-left">
+            <div class="amount-box">
+                Jumlah Rp. {{amountFormatted}},-
+            </div>
+        </div>
+        <div class="footer-right">
+            <div style="font-size: 11px; margin-bottom: 4px;">
+                Yogyakarta, {{date}}
+            </div>
+            <div class="signature-title">Bendahara</div>
+            <div class="signature-space"></div>
+            <div style="font-size: 11px;">( Santi Sukarno Putri )</div>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>

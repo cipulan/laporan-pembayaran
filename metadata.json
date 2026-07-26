@@ -1,0 +1,6 @@
+{
+  "name": "SchoolFee WA Bot",
+  "description": "WhatsApp Bot with Redis for State Management, Background Jobs, and Cloud Storage for school fee payments.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

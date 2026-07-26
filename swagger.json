@@ -1,0 +1,586 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "SchoolFee WA Bot API",
+    "version": "3.0.0",
+    "description": "API untuk WhatsApp Bot Pembayaran Sekolah SD Muh. Purwodiningratan",
+    "contact": {
+      "name": "Admin",
+      "email": "admin@pingsut.com"
+    }
+  },
+  "servers": [
+    {
+      "url": "http://localhost:3000",
+      "description": "Development Server"
+    },
+    {
+      "url": "https://admin-ppdb.pingsut.com",
+      "description": "Production Server"
+    }
+  ],
+  "tags": [
+    {
+      "name": "System",
+      "description": "Endpoint untuk monitoring sistem"
+    },
+    {
+      "name": "Webhook",
+      "description": "Endpoint untuk WAHA webhook"
+    },
+    {
+      "name": "Admin",
+      "description": "Endpoint untuk administrasi"
+    }
+  ],
+  "paths": {
+    "/api/status": {
+      "get": {
+        "tags": ["System"],
+        "summary": "Get system status",
+        "description": "Mendapatkan status konfigurasi sistem",
+        "operationId": "getStatus",
+        "responses": {
+          "200": {
+            "description": "Status sistem",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                },
+                "example": {
+                  "status": "ok",
+                  "redis_configured": true,
+                  "waha_configured": true,
+                  "gemini_configured": true
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/health": {
+      "get": {
+        "tags": ["System"],
+        "summary": "Health check semua service",
+        "description": "Mengecek koneksi ke semua service eksternal (Redis, WAHA, Google Sheets, Backblaze B2, wkhtmltopdf, AI API)",
+        "operationId": "healthCheck",
+        "responses": {
+          "200": {
+            "description": "Semua service berjalan normal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthReport"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Beberapa service mengalami masalah",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthReport"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/webhook/waha": {
+      "post": {
+        "tags": ["Webhook"],
+        "summary": "WAHA Webhook endpoint",
+        "description": "Menerima webhook dari WAHA (WhatsApp HTTP API) untuk memproses pesan masuk",
+        "operationId": "wahaWebhook",
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "Payload webhook dari WAHA",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WebhookPayload"
+              },
+              "examples": {
+                "textMessage": {
+                  "summary": "Pesan teks",
+                  "description": "Contoh payload untuk pesan teks biasa",
+                  "value": {
+                    "event": "message",
+                    "session": "default",
+                    "payload": {
+                      "id": "false_1234567890@c.us_3EB09879A07D99BEDD46DB",
+                      "timestamp": 1784642605,
+                      "from": "62895361900597@c.us",
+                      "fromMe": false,
+                      "body": "Bayar SPP Budi kelas 10 bulan Januari 500000",
+                      "hasMedia": false
+                    }
+                  }
+                },
+                "mediaWithCaption": {
+                  "summary": "Pesan gambar dengan caption",
+                  "description": "Contoh payload untuk pesan gambar dengan caption data pembayaran",
+                  "value": {
+                    "event": "message",
+                    "session": "default",
+                    "payload": {
+                      "id": "false_1234567890@c.us_3EB09879A07D99BEDD46DB",
+                      "timestamp": 1784642605,
+                      "from": "62895361900597@c.us",
+                      "fromMe": false,
+                      "body": "Bayar SPP Budi kelas 10 bulan Januari 500000",
+                      "hasMedia": true,
+                      "media": {
+                        "url": "http://localhost:3000/api/files/default/abc123.jpeg",
+                        "mimetype": "image/jpeg"
+                      }
+                    }
+                  }
+                },
+                "mediaOnly": {
+                  "summary": "Pesan gambar tanpa caption",
+                  "description": "Contoh payload untuk pesan gambar tanpa caption",
+                  "value": {
+                    "event": "message",
+                    "session": "default",
+                    "payload": {
+                      "id": "false_1234567890@c.us_3EB09879A07D99BEDD46DB",
+                      "timestamp": 1784642605,
+                      "from": "62895361900597@c.us",
+                      "fromMe": false,
+                      "body": "",
+                      "hasMedia": true,
+                      "media": {
+                        "url": "http://localhost:3000/api/files/default/abc123.jpeg",
+                        "mimetype": "image/jpeg"
+                      }
+                    }
+                  }
+                },
+                "lidFormat": {
+                  "summary": "Pesan dengan format LID",
+                  "description": "Contoh payload untuk pesan dengan format LID (Linked Identity)",
+                  "value": {
+                    "event": "message",
+                    "session": "default",
+                    "payload": {
+                      "id": "false_1234567890@lid_3EB09879A07D99BEDD46DB",
+                      "timestamp": 1784642605,
+                      "from": "1234567890@lid",
+                      "fromMe": false,
+                      "body": "Bayar SPP Budi kelas 10 bulan Januari 500000",
+                      "hasMedia": false,
+                      "_data": {
+                        "Info": {
+                          "SenderAlt": "62895361900597@s.whatsapp.net"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Webhook berhasil diterima",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "OK"
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - API key tidak valid atau tidak ada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": "Unauthorized",
+                  "message": "Invalid or missing API key"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/refresh/students": {
+      "post": {
+        "tags": ["Admin"],
+        "summary": "Refresh data siswa",
+        "description": "Refresh data siswa dari Google Sheets ke Redis cache",
+        "operationId": "refreshStudents",
+        "responses": {
+          "200": {
+            "description": "Refresh berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefreshResponse"
+                },
+                "example": {
+                  "success": true,
+                  "count": 471
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "error": "Google Sheets API error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/refresh/daftarguru": {
+      "post": {
+        "tags": ["Admin"],
+        "summary": "Refresh daftar guru",
+        "description": "Refresh data daftar guru dari Google Sheets ke Redis cache",
+        "operationId": "refreshDaftarGuru",
+        "responses": {
+          "200": {
+            "description": "Refresh berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefreshResponse"
+                },
+                "example": {
+                  "success": true,
+                  "count": 5
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "error": "Google Sheets API error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/refresh/session": {
+      "post": {
+        "tags": ["Admin"],
+        "summary": "Flush semua session",
+        "description": "Menghapus semua session keys dari Redis cache",
+        "operationId": "refreshSession",
+        "responses": {
+          "200": {
+            "description": "Flush berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefreshSessionResponse"
+                },
+                "example": {
+                  "success": true,
+                  "deleted": 3
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "error": "Redis connection error"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "ApiKeyAuth": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-Api-Key",
+        "description": "API Key untuk autentikasi WAHA webhook"
+      }
+    },
+    "schemas": {
+      "StatusResponse": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "Status sistem",
+            "example": "ok"
+          },
+          "redis_configured": {
+            "type": "boolean",
+            "description": "Status konfigurasi Redis",
+            "example": true
+          },
+          "waha_configured": {
+            "type": "boolean",
+            "description": "Status konfigurasi WAHA",
+            "example": true
+          },
+          "gemini_configured": {
+            "type": "boolean",
+            "description": "Status konfigurasi AI",
+            "example": true
+          }
+        }
+      },
+      "HealthReport": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "Status keseluruhan sistem",
+            "enum": ["ok", "degraded", "down"],
+            "example": "ok"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Timestamp pengecekan",
+            "example": "2026-07-26T10:30:00.000Z"
+          },
+          "services": {
+            "type": "array",
+            "description": "Daftar status service",
+            "items": {
+              "$ref": "#/components/schemas/HealthResult"
+            }
+          }
+        }
+      },
+      "HealthResult": {
+        "type": "object",
+        "properties": {
+          "service": {
+            "type": "string",
+            "description": "Nama service",
+            "example": "Redis"
+          },
+          "status": {
+            "type": "string",
+            "description": "Status service",
+            "enum": ["ok", "error", "warning"],
+            "example": "ok"
+          },
+          "message": {
+            "type": "string",
+            "description": "Pesan status",
+            "example": "Connected"
+          },
+          "latency": {
+            "type": "integer",
+            "description": "Waktu respons dalam milidetik",
+            "example": 2
+          }
+        }
+      },
+      "WebhookPayload": {
+        "type": "object",
+        "required": ["event", "session", "payload"],
+        "properties": {
+          "event": {
+            "type": "string",
+            "description": "Tipe event",
+            "enum": ["message", "message.any", "message.ack", "state.change"],
+            "example": "message"
+          },
+          "session": {
+            "type": "string",
+            "description": "Nama session WAHA",
+            "example": "default"
+          },
+          "payload": {
+            "type": "object",
+            "required": ["id", "timestamp", "from", "fromMe", "body"],
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "ID pesan unik",
+                "example": "false_62895361900597@c.us_3EB09879A07D99BEDD46DB"
+              },
+              "timestamp": {
+                "type": "integer",
+                "description": "Timestamp pesan (Unix)",
+                "example": 1784642605
+              },
+              "from": {
+                "type": "string",
+                "description": "Pengirim pesan (format: nomor@c.us atau id@lid)",
+                "example": "62895361900597@c.us"
+              },
+              "fromMe": {
+                "type": "boolean",
+                "description": "Apakah pesan dari bot sendiri",
+                "example": false
+              },
+              "body": {
+                "type": "string",
+                "description": "Isi pesan teks",
+                "example": "Bayar SPP Budi kelas 10 bulan Januari 500000"
+              },
+              "hasMedia": {
+                "type": "boolean",
+                "description": "Apakah pesan memiliki media",
+                "example": false
+              },
+              "media": {
+                "type": "object",
+                "description": "Informasi media (jika hasMedia=true)",
+                "properties": {
+                  "url": {
+                    "type": "string",
+                    "description": "URL untuk download media",
+                    "example": "http://localhost:3000/api/files/default/abc123.jpeg"
+                  },
+                  "mimetype": {
+                    "type": "string",
+                    "description": "MIME type media",
+                    "enum": ["image/jpeg", "image/png", "application/pdf"],
+                    "example": "image/jpeg"
+                  }
+                }
+              },
+              "_data": {
+                "type": "object",
+                "description": "Data tambahan untuk format LID",
+                "properties": {
+                  "Info": {
+                    "type": "object",
+                    "properties": {
+                      "SenderAlt": {
+                        "type": "string",
+                        "description": "Nomor telepon asli (untuk format LID)",
+                        "example": "62895361900597@s.whatsapp.net"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "RefreshResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "description": "Status keberhasilan",
+            "example": true
+          },
+          "count": {
+            "type": "integer",
+            "description": "Jumlah data yang dimuat",
+            "example": 471
+          }
+        }
+      },
+      "RefreshSessionResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "description": "Status keberhasilan",
+            "example": true
+          },
+          "deleted": {
+            "type": "integer",
+            "description": "Jumlah session yang dihapus",
+            "example": 3
+          }
+        }
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "description": "Status keberhasilan",
+            "example": false
+          },
+          "error": {
+            "type": "string",
+            "description": "Pesan error",
+            "example": "Internal server error"
+          }
+        }
+      }
+    }
+  }
+}

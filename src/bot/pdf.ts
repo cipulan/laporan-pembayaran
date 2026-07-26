@@ -1,0 +1,136 @@
+import { exec } from 'child_process';
+import { readFileSync } from 'fs';
+import { tmpdir } from 'os';
+import { join } from 'path';
+import { writeFile, unlink } from 'fs/promises';
+import { createModuleLogger } from '../utils/logger';
+
+const log = createModuleLogger('pdf');
+
+function numberToWords(num: number): string {
+  if (num === 0) return 'nol rupiah';
+  if (num < 0) return 'minus ' + numberToWords(-num);
+
+  const ones = ['', 'satu', 'dua', 'tiga', 'empat', 'lima', 'enam', 'tujuh', 'delapan', 'sembilan'];
+  const teens = ['sepuluh', 'sebelas', 'dua belas', 'tiga belas', 'empat belas', 'lima belas', 'enam belas', 'tujuh belas', 'delapan belas', 'sembilan belas'];
+  const tens = ['', '', 'dua puluh', 'tiga puluh', 'empat puluh', 'lima puluh', 'enam puluh', 'tujuh puluh', 'delapan puluh', 'sembilan puluh'];
+  const thousands = ['', 'ribu', 'juta', 'miliar', 'triliun'];
+
+  function convertChunk(n: number): string {
+    let result = '';
+    
+    if (n >= 100) {
+      const hundreds = Math.floor(n / 100);
+      if (hundreds === 1) {
+        result += 'seratus ';
+      } else {
+        result += ones[hundreds] + ' ratus ';
+      }
+      n %= 100;
+    }
+    
+    if (n >= 20) {
+      result += tens[Math.floor(n / 10)] + ' ';
+      n %= 10;
+    } else if (n >= 10) {
+      result += teens[n - 10] + ' ';
+      return result.trim();
+    }
+    
+    if (n > 0) {
+      result += ones[n] + ' ';
+    }
+    
+    return result.trim();
+  }
+
+  let result = '';
+  let chunkIndex = 0;
+  
+  while (num > 0) {
+    const chunk = num % 1000;
+    if (chunk > 0) {
+      let chunkStr = convertChunk(chunk);
+      
+      // Special case for "satu ribu" -> "seribu"
+      if (chunkIndex === 1 && chunk === 1) {
+        chunkStr = 'se';
+      }
+      
+      result = chunkStr + (thousands[chunkIndex] ? ' ' + thousands[chunkIndex] : '') + (result ? ' ' : '') + result;
+    }
+    num = Math.floor(num / 1000);
+    chunkIndex++;
+  }
+
+  const finalResult = result.trim() + ' rupiah';
+  return finalResult.charAt(0).toUpperCase() + finalResult.slice(1);
+}
+
+function generateReceiptNumber(): string {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  const random = String(Math.floor(Math.random() * 1000)).padStart(3, '0');
+  return `${year}${month}${day}-${random}`;
+}
+
+export async function generateReceiptPDF(data: {
+  student_name: string;
+  class_name: string;
+  class_group: string;
+  amount: number;
+  keterangan: string;
+}): Promise<Buffer> {
+  const templatePath = join(process.cwd(), 'receipt.html');
+  let html = readFileSync(templatePath, 'utf-8');
+
+  const receiptNumber = generateReceiptNumber();
+  
+  const studentInfo = data.class_group 
+    ? `${data.student_name} (${data.class_name} ${data.class_group})`
+    : data.student_name;
+  
+  const amountInWords = numberToWords(data.amount);
+  const amountFormatted = data.amount.toLocaleString('id-ID');
+  const date = new Date().toLocaleDateString('id-ID', { 
+    day: 'numeric', 
+    month: 'long', 
+    year: 'numeric' 
+  });
+
+  html = html.replace('{{receiptNumber}}', receiptNumber);
+  html = html.replace('{{studentInfo}}', studentInfo);
+  html = html.replace('{{amountInWords}}', amountInWords);
+  html = html.replace('{{keterangan}}', data.keterangan);
+  html = html.replace('{{amountFormatted}}', amountFormatted);
+  html = html.replace('{{date}}', date);
+
+  const tmpHtml = join(tmpdir(), `receipt_${Date.now()}.html`);
+  const tmpPdf = join(tmpdir(), `receipt_${Date.now()}.pdf`);
+  
+  await writeFile(tmpHtml, html);
+
+  try {
+    await new Promise<void>((resolve, reject) => {
+      exec(
+        `wkhtmltopdf --page-size A5 --orientation Landscape --margin-top 10mm --margin-bottom 10mm --margin-left 10mm --margin-right 10mm --enable-local-file-access "${tmpHtml}" "${tmpPdf}"`,
+        (error, stdout, stderr) => {
+          if (error) {
+            log.error({ error: stderr }, 'wkhtmltopdf error');
+            reject(error);
+          } else {
+            resolve();
+          }
+        }
+      );
+    });
+
+    const pdfBuffer = readFileSync(tmpPdf);
+    return pdfBuffer;
+  } finally {
+    await unlink(tmpHtml).catch(() => {});
+    await unlink(tmpPdf).catch(() => {});
+  }
+}
