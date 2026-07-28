@@ -106,6 +106,8 @@ export async function generateReceiptPDF(data: {
   html = html.replace('{{keterangan}}', data.keterangan);
   html = html.replace('{{amountFormatted}}', amountFormatted);
   html = html.replace('{{date}}', date);
+  html = html.replace(/\{\{TREASURER_NAME\}\}/g, process.env.RECEIPT_TREASURER_NAME || '');
+  html = html.replace(/\{\{SIGNATURE_URL\}\}/g, process.env.RECEIPT_SIGNATURE_URL || '');
 
   const tmpHtml = join(tmpdir(), `receipt_${Date.now()}.html`);
   const tmpPdf = join(tmpdir(), `receipt_${Date.now()}.pdf`);
