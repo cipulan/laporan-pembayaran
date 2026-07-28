@@ -1,6 +1,6 @@
 {
   "name": "laporan-pembayaran",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "description": "WhatsApp Bot untuk Pembayaran Sekolah dengan AI extraction, Google Sheets, dan PDF receipts",
   "private": true,
   "type": "module",
