@@ -25,10 +25,10 @@ if [ ! -f ".env" ]; then
 fi
 
 # Login ke GHCR jika GITHUB_TOKEN tersedia
-if [ -n "$GITHUB_TOKEN" ]; then
-    echo -e "${YELLOW}🔑 Logging in to GHCR...${NC}"
-    echo "$GITHUB_TOKEN" | docker login ghcr.io -u cipulan --password-stdin
-fi
+# if [ -n "$GITHUB_TOKEN" ]; then
+#     echo -e "${YELLOW}🔑 Logging in to GHCR...${NC}"
+#     echo "$GITHUB_TOKEN" | docker login ghcr.io -u cipulan --password-stdin
+# fi
 
 # Pull image terbaru
 echo -e "${YELLOW}📦 Pulling latest image...${NC}"
@@ -48,6 +48,6 @@ echo -e "${GREEN}✅ Service status:${NC}"
 docker compose -f docker-compose.prod.yml ps
 
 echo -e "${GREEN}🔍 API status:${NC}"
-curl -s http://localhost:3000/api/status 2>/dev/null || echo "API starting..."
+curl -s http://localhost:3030/api/status 2>/dev/null || echo "API starting..."
 
 echo -e "${GREEN}✅ Deployment complete!${NC}"
