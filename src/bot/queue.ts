@@ -4,7 +4,7 @@ import { PaymentJobData } from '../types';
 import { downloadWahaMedia } from './waha';
 import { appendTransaction } from './sheets';
 import { generateReceiptPDF } from './pdf';
-import { uploadToB2, uploadBuktiTransferB2 } from './s3';
+import { uploadToS3, uploadBuktiTransferS3 } from './s3';
 import { sendWahaMessage, sendWahaMessageToMultiple } from './waha';
 import { createModuleLogger } from '../utils/logger';
 
@@ -52,7 +52,7 @@ export function startWorker() {
       if (media) {
         const ext = media.mimeType === 'application/pdf' ? 'pdf' : 
                     media.mimeType === 'image/png' ? 'png' : 'jpg';
-        buktiTransferUrl = await uploadBuktiTransferB2(
+        buktiTransferUrl = await uploadBuktiTransferS3(
           generateFileName(ext), 
           media.mimeType, 
           media.buffer
@@ -70,7 +70,7 @@ export function startWorker() {
     });
 
     const pdfFileName = generateFileName('pdf');
-    const b2Url = await uploadToB2(pdfFileName, pdfBuffer);
+    const b2Url = await uploadToS3(pdfFileName, pdfBuffer);
 
     // Step 5: Data Persistence
     await appendTransaction({

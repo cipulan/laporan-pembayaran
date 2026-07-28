@@ -243,7 +243,7 @@ Balas *Ya* untuk melanjutkan atau *Tidak* untuk membatalkan.`;
       await sendWahaTyping(senderPhone);
       await sleep(1000);
       await sendWahaMessage(senderPhone,
-        `📎 Bukti transfer diterima!\n\nSilakan masukkan data pembayaran dengan format:\n*Bayar [Nama] kelas [Kelas] [Nama Kelas] [Nominal] [Keterangan]*`);
+        `📎 Bukti transfer diterima!\n\nSilakan masukkan data pembayaran dengan contoh format:\n*Bayar Gunawan kelas 1 Ruqoyah 340000 untuk SPP Juli*`);
       return;
     }
 

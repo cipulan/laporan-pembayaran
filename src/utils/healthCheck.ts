@@ -38,11 +38,11 @@ function getGoogleAuth() {
 
 function getS3Client() {
   return new S3Client({
-    endpoint: process.env.B2_ENDPOINT,
-    region: process.env.B2_REGION,
+    endpoint: process.env.S3_ENDPOINT,
+    region: process.env.S3_REGION,
     credentials: {
-      accessKeyId: process.env.B2_ACCESS_KEY_ID || '',
-      secretAccessKey: process.env.B2_SECRET_ACCESS_KEY || '',
+      accessKeyId: process.env.S3_ACCESS_KEY_ID || '',
+      secretAccessKey: process.env.S3_SECRET_ACCESS_KEY || '',
     },
   });
 }
@@ -129,20 +129,20 @@ export async function checkGoogleSheets(): Promise<HealthResult> {
   }
 }
 
-export async function checkB2Nota(): Promise<HealthResult> {
+export async function checkS3Nota(): Promise<HealthResult> {
   const start = Date.now();
   try {
     const s3 = getS3Client();
-    await s3.send(new HeadBucketCommand({ Bucket: process.env.B2_BUCKET_NAME }));
+    await s3.send(new HeadBucketCommand({ Bucket: process.env.S3_BUCKET_NOTA }));
     return {
-      service: 'Backblaze B2 (Nota)',
+      service: 'Cloudflare R2 (Nota)',
       status: 'ok',
       message: 'Bucket accessible',
       latency: Date.now() - start
     };
   } catch (error: any) {
     return {
-      service: 'Backblaze B2 (Nota)',
+      service: 'Cloudflare R2 (Nota)',
       status: 'error',
       message: error.message,
       latency: Date.now() - start
@@ -150,20 +150,20 @@ export async function checkB2Nota(): Promise<HealthResult> {
   }
 }
 
-export async function checkB2Bukti(): Promise<HealthResult> {
+export async function checkS3Bukti(): Promise<HealthResult> {
   const start = Date.now();
   try {
     const s3 = getS3Client();
-    await s3.send(new HeadBucketCommand({ Bucket: process.env.B2_BUCKET_BUKTI_TRANSFER }));
+    await s3.send(new HeadBucketCommand({ Bucket: process.env.S3_BUCKET_BUKTI_TRANSFER }));
     return {
-      service: 'Backblaze B2 (Bukti)',
+      service: 'Cloudflare R2 (Bukti)',
       status: 'ok',
       message: 'Bucket accessible',
       latency: Date.now() - start
     };
   } catch (error: any) {
     return {
-      service: 'Backblaze B2 (Bukti)',
+      service: 'Cloudflare R2 (Bukti)',
       status: 'error',
       message: error.message,
       latency: Date.now() - start
@@ -240,8 +240,8 @@ export async function checkAllServices(): Promise<HealthReport> {
     checkRedis(),
     checkWaha(),
     checkGoogleSheets(),
-    checkB2Nota(),
-    checkB2Bukti(),
+    checkS3Nota(),
+    checkS3Bukti(),
     checkWkhtmltopdf(),
     checkAiApi(),
   ]);
