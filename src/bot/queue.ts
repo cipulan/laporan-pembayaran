@@ -85,8 +85,12 @@ export function startWorker() {
     });
 
     // Step 7: User and Admin Notification
-    const userMsg = `Proses berhasil. Laporan pembayaran sebesar: Rp ${data.extractedData.amount.toLocaleString('id-ID')} sudah diterima.
-Terimakasih.`;
+    let userMsg = `Proses berhasil. Laporan pembayaran sebesar: Rp ${data.extractedData.amount.toLocaleString('id-ID')} sudah diterima.\n`;
+    if (buktiTransferUrl) {
+      userMsg += `\n📎 Bukti Transfer: ${buktiTransferUrl}`;
+    }
+    userMsg += `\n🧾 Nota: ${b2Url}`;
+    userMsg += `\n\nTerimakasih.`;
     await sendWahaMessage(data.phone, userMsg);
 
     const adminRecipients = process.env.ADMIN_PHONE_NUMBER;
