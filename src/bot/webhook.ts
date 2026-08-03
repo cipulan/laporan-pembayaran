@@ -48,6 +48,9 @@ webhookRouter.post('/waha', async (req, res) => {
     senderPhone = fromField.replace(/[@].*/, '');
   }
 
+  // Strip device suffix (e.g., :2, :3) from linked devices
+  senderPhone = senderPhone.replace(/:\d+$/, '');
+
   const messageText = (payload.payload.body || '').trim();
   const hasMedia = payload.payload.hasMedia || false;
   const mediaUrl = payload.payload.media?.url || '';
