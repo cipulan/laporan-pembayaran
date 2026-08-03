@@ -39,8 +39,11 @@ function getGoogleAuth() {
 export async function isUserAuthorized(phone: string): Promise<{ authorized: boolean; name: string }> {
   const whitelist = await getWhitelistCache();
   
+  // Strip device suffix for matching
+  const basePhone = phone.replace(/:\d+$/, '');
+  
   if (whitelist.length > 0) {
-    const entry = whitelist.find((w: WhitelistEntry) => w.phone === phone);
+    const entry = whitelist.find((w: WhitelistEntry) => w.phone === phone || w.phone === basePhone);
     return {
       authorized: !!entry,
       name: entry?.name || phone
@@ -64,8 +67,12 @@ export async function isUserAuthorized(phone: string): Promise<{ authorized: boo
     const rows = response.data.values || [];
     const dataRows = rows.slice(1);
     
+    // Strip device suffix for matching
+    const basePhone = phone.replace(/:\d+$/, '');
+    
     for (const row of dataRows) {
-      if (String(row[0]).trim() === phone) {
+      const rowPhone = String(row[0]).trim();
+      if (rowPhone === phone || rowPhone === basePhone) {
         return { authorized: true, name: row[1] || phone };
       }
     }
