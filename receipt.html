@@ -6,7 +6,7 @@
     <style>
         @page {
             size: A5 landscape;
-            margin: 10mm;
+            margin: 8mm;
         }
 
         body {
@@ -18,15 +18,35 @@
 
         .receipt-card {
             width: 100%;
+            min-height: 128mm;
             box-sizing: border-box;
-            padding: 10px; /* Sedikit dikurangi agar hemat ruang vertikal */
-            border: 1px solid #000;
+            padding: 16px;
+            border: 2px solid #000;
+            position: relative;
+            background-color: #ffffff;
+            z-index: 1;
+            overflow: hidden;
+        }
+
+        /* Watermark Pattern Teks "SD MUH PURWO" Diagonal 45 Derajat */
+        .receipt-card::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: -1;
+            background-image: url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyMDAiIGhlaWdodD0iMTUwIiB2aWV3Qm94PSIwIDAgMjAwIDE1MCI+CiAgPHN0eWxlPgogICAgLndhdGVybWFyay10ZXh0IHsKICAgICAgZm9udC1mYW1pbHk6IEFyaWFsLCBzYW5zLXNlcmlmOwogICAgICBmb250LXNpemU6IDEycHg7CiAgICAgIGZvbnQtd2VpZ2h0OiBib2xkOwogICAgICBmaWxsOiAjMDAwMDAwOwogICAgICBvcGFjaXR5OiAwLjEyOwogICAgICBsZXR0ZXItc3BhY2luZzogMXB4OwogICAgfQogIDwvc3R5bGU+CiAgPGcgdHJhbnNmb3JtPSJyb3RhdGUoLTQ1IDEwMCA3NSkiPgogICAgPHRleHQgeD0iMzAiIHk9IjMwIiBjbGFzcz0id2F0ZXJtYXJrLXRleHQiPlNEIE1VSCBQVVJXTzwvdGV4dD4KICAgIDx0ZXh0IHg9IjMwIiB5PSIxMTAiIGNsYXNzPSJ3YXRlcm1hcmstdGV4dCI+U0QgTVVIIFBVUldPPC90ZXh0PgogIDwvZz4KPC9zdmc+');
+            background-repeat: repeat;
+            background-size: 200px 150px;
+            background-position: top left;
         }
 
         .header-table {
             width: 100%;
             border-collapse: collapse;
-            margin-bottom: 4px;
+            margin-bottom: 6px;
         }
 
         .header-table td {
@@ -35,80 +55,88 @@
         }
 
         .logo-cell {
-            width: 15%;
+            width: 18%;
             text-align: center;
         }
 
         .logo-img {
-            width: 55px;
+            width: 100px;
             height: auto;
             display: inline-block;
         }
 
         .header-text {
-            width: 70%;
+            width: 64%;
             text-align: center;
         }
 
         .header-text h1 {
-            font-size: 16px;
-            margin: 0 0 2px 0;
+            font-size: 18px;
+            margin: 0 0 4px 0;
             letter-spacing: 0.5px;
+            line-height: 1.3;
         }
 
         .header-text h2 {
-            font-size: 12px;
-            margin: 0 0 2px 0;
+            font-size: 14px;
+            margin: 0 0 4px 0;
             font-weight: bold;
+            line-height: 1.25;
         }
 
         .header-text h4 {
-            font-size: 9px;
+            font-size: 10.5px;
             margin: 0;
             font-weight: normal;
             color: #333;
+            line-height: 1.3;
         }
 
         hr.divider {
             border: 0;
             border-top: 2px solid #000;
-            margin: 6px 0 8px 0; /* Dikurangi sedikit */
+            margin: 8px 0 14px 0; /* Menambah jarak bawah garis pemisah */
         }
 
+        /* Menurunkan posisi Nomor Kwitansi */
         .receipt-number {
-            font-size: 11px;
+            font-size: 13px;
             font-weight: bold;
-            margin-bottom: 8px;
+            margin-top: 8px; /* Menambah jarak atas */
+            margin-bottom: 14px; /* Menambah jarak ke tabel */
         }
 
         .receipt-table {
             width: 100%;
             border-collapse: collapse;
-            margin-bottom: 12px;
+            margin-bottom: 14px;
         }
 
+        /* Penambahan line-height & padding pada sel tabel */
         .receipt-table td {
-            padding: 5px 8px; /* Padding sel dikurangi tipis */
+            padding: 8px 12px; /* Padding vertikal & horizontal diperbesar */
             border: 1px solid #000;
-            font-size: 11px;
+            font-size: 12.5px;
+            line-height: 1.5; /* Menambah line spacing pada isi tabel */
             vertical-align: top;
+            background-color: rgba(255, 255, 255, 0.75);
         }
 
         .receipt-table tr td:first-child {
             width: 28%;
-            background-color: #f9f9f9;
+            background-color: rgba(245, 245, 245, 0.85);
             font-weight: bold;
         }
 
         .footer {
             width: 100%;
-            margin-top: 4px;
+            margin-top: 6px;
         }
 
         .footer-left {
             float: left;
             width: 50%;
-            padding-top: 30px; /* Disesuaikan agar kotak Rp seimbang dengan ttd yang lebih tinggi */
+            padding-top: 25px;
         }
 
         .footer-right {
@@ -118,16 +146,16 @@
         }
 
         .amount-box {
-            font-size: 13px;
+            font-size: 15px;
             font-weight: bold;
-            padding: 6px 12px;
+            padding: 8px 14px;
             border: 2px solid #000;
             display: inline-block;
-            background-color: #f5f5f5;
+            background-color: rgba(245, 245, 245, 0.9);
         }
 
         .signature-space {
-            height: 80px; /* Berhasil dinaikkan menjadi 80px */
+            height: 150px;
             display: block;
             text-align: center;
             margin-top: 4px;
@@ -135,14 +163,14 @@
         }
 
         .signature-img {
-            max-height: 100%;
-            max-width: 100%;
+            max-height: 120%;
+            max-width: 120%;
             width: auto;
             display: inline-block;
         }
 
         .signature-title {
-            font-size: 11px;
+            font-size: 12.5px;
             font-weight: bold;
         }
 
@@ -160,7 +188,7 @@
     <table class="header-table">
         <tr>
             <td class="logo-cell">
-                <img src="https://iili.io/CvKMW2n.png" alt="Logo" class="logo-img">
+                <img src="https://axgrdeuzbxbf.objectstorage.ap-kulai-2.oci.customer-oci.com/n/axgrdeuzbxbf/b/asset/o/logo-warna.png" alt="Logo" class="logo-img">
             </td>
             <td class="header-text">
                 <h1>SD MUHAMMADIYAH PURWODININGRATAN</h1>
@@ -173,12 +201,12 @@
 
     <hr class="divider" />
 
-    <!-- Receipt Number -->
+    <!-- Receipt Number (Posisi diturunkan) -->
     <div class="receipt-number">
         NO. : {{receiptNumber}}
     </div>
 
-    <!-- Receipt Table -->
+    <!-- Receipt Table (Line Spacing Ditambah) -->
     <table class="receipt-table">
         <tr>
             <td>Sudah diterima Dari</td>
@@ -202,14 +230,14 @@
             </div>
         </div>
         <div class="footer-right">
-            <div style="font-size: 11px; margin-bottom: 4px;">
+            <div style="font-size: 12.5px; margin-bottom: 4px;">
                 Yogyakarta, {{date}}
             </div>
             <div class="signature-title">Bendahara</div>
             <div class="signature-space">
                 <img src="{{SIGNATURE_URL}}" alt="Tanda Tangan" class="signature-img">
             </div>
-            <div style="font-size: 11px;">( {{TREASURER_NAME}} )</div>
+            <div style="font-size: 12.5px;">( {{TREASURER_NAME}} )</div>
         </div>
     </div>
 </div>
