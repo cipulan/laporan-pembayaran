@@ -40,6 +40,7 @@ function getS3Client() {
   return new S3Client({
     endpoint: process.env.S3_ENDPOINT,
     region: process.env.S3_REGION,
+    forcePathStyle: true,
     credentials: {
       accessKeyId: process.env.S3_ACCESS_KEY_ID || '',
       secretAccessKey: process.env.S3_SECRET_ACCESS_KEY || '',
@@ -135,14 +136,14 @@ export async function checkS3Nota(): Promise<HealthResult> {
     const s3 = getS3Client();
     await s3.send(new HeadBucketCommand({ Bucket: process.env.S3_BUCKET_NOTA }));
     return {
-      service: 'Cloudflare R2 (Nota)',
+      service: 'S3 (Nota)',
       status: 'ok',
       message: 'Bucket accessible',
       latency: Date.now() - start
     };
   } catch (error: any) {
     return {
-      service: 'Cloudflare R2 (Nota)',
+      service: 'S3 (Nota)',
       status: 'error',
       message: error.message,
       latency: Date.now() - start
@@ -156,14 +157,14 @@ export async function checkS3Bukti(): Promise<HealthResult> {
     const s3 = getS3Client();
     await s3.send(new HeadBucketCommand({ Bucket: process.env.S3_BUCKET_BUKTI_TRANSFER }));
     return {
-      service: 'Cloudflare R2 (Bukti)',
+      service: 'S3 (Bukti)',
       status: 'ok',
       message: 'Bucket accessible',
       latency: Date.now() - start
     };
   } catch (error: any) {
     return {
-      service: 'Cloudflare R2 (Bukti)',
+      service: 'S3 (Bukti)',
       status: 'error',
       message: error.message,
       latency: Date.now() - start
