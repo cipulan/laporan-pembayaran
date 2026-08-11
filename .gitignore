@@ -41,3 +41,7 @@ test-*.ts
 
 # Coverage
 coverage/
+
+# Hermit package manager
+bin/
+.hermit/

@@ -24,12 +24,6 @@ if [ ! -f ".env" ]; then
     exit 1
 fi
 
-# Login ke GHCR jika GITHUB_TOKEN tersedia
-# if [ -n "$GITHUB_TOKEN" ]; then
-#     echo -e "${YELLOW}🔑 Logging in to GHCR...${NC}"
-#     echo "$GITHUB_TOKEN" | docker login ghcr.io -u cipulan --password-stdin
-# fi
-
 # Pull image terbaru
 echo -e "${YELLOW}📦 Pulling latest image...${NC}"
 docker compose -f docker-compose.prod.yml pull

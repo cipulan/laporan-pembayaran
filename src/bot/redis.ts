@@ -11,11 +11,7 @@ export function getRedisClient(): Redis | null {
     redisClient = new Redis(process.env.REDIS_URL, {
       maxRetriesPerRequest: null,
       retryStrategy(times) {
-        if (times > 3) {
-          log.warn('Redis connection failed too many times. Stopping retries.');
-          return null;
-        }
-        return Math.min(times * 100, 3000);
+        return Math.min(times * 100, 60000);
       }
     });
     

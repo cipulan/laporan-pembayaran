@@ -8,7 +8,7 @@ Bot WhatsApp untuk pencatatan pembayaran sekolah dengan ekstraksi data menggunak
 - 🤖 **Ekstraksi AI** - Otomatis ekstrak nama siswa, kelas, nominal, keterangan
 - 📊 **Google Sheets** - Data tersimpan otomatis di Google Sheets
 - 📄 **Nota PDF** - Generate nota pembayaran dalam format PDF
-- ☁️ **Cloud Storage** - Upload bukti transfer dan nota ke Backblaze B2
+- ☁️ **Cloud Storage** - Upload bukti transfer dan nota ke Object Storage (S3-compatible)
 - 📋 **Daftar Guru & Siswa** - Validasi otomatis dari database
 - ⏱️ **Typing Indicator** - Bot menampilkan status "sedang mengetik"
 - ✅ **Konfirmasi Pembayaran** - User konfirmasi sebelum data diproses
@@ -29,7 +29,7 @@ WhatsApp → WAHA → Webhook → Express.js → AI Extraction
                                            ↓
                               ┌────────────┼────────────┐
                               ↓            ↓            ↓
-                        Upload B2    Generate PDF   Notifikasi
+                        Upload Object Storage    Generate PDF   Notifikasi
 ```
 
 ## Prerequisites
@@ -38,7 +38,7 @@ WhatsApp → WAHA → Webhook → Express.js → AI Extraction
 - Redis Server
 - WAHA instance (WhatsApp HTTP API)
 - Google Cloud API (Sheets)
-- Backblaze B2 (atau S3-compatible storage)
+- Object Storage S3-compatible (Oracle Cloud, Cloudflare R2, AWS S3, dll)
 - AI API key
 
 ## Instalasi
@@ -95,11 +95,17 @@ docker compose logs -f app
 | `ADMIN_PHONE_NUMBER` | ✅ | Nomor admin untuk notifikasi |
 | `GOOGLE_APPLICATION_CREDENTIALS_JSON` | ✅ | Path ke file credentials Google |
 | `GOOGLE_SHEETS_ID` | ✅ | ID Google Sheets |
-| `B2_ENDPOINT` | ✅ | Endpoint Backblaze B2 |
-| `B2_ACCESS_KEY_ID` | ✅ | Access key B2 |
-| `B2_SECRET_ACCESS_KEY` | ✅ | Secret key B2 |
-| `B2_BUCKET_NAME` | ✅ | Nama bucket nota |
+| `S3_ENDPOINT` | ✅ | Endpoint Object Storage (S3-compatible) |
+| `S3_REGION` | ✅ | Region Object Storage |
+| `S3_ACCESS_KEY_ID` | ✅ | Access key Object Storage |
+| `S3_SECRET_ACCESS_KEY` | ✅ | Secret key Object Storage |
+| `S3_BUCKET_NOTA` | ✅ | Nama bucket nota (receipt PDF) |
 | `NOTA_BASE_URL` | ✅ | Base URL nota |
+| `S3_BUCKET_BUKTI_TRANSFER` | ✅ | Nama bucket bukti transfer |
+| `BUKTI_TRANSFER_BASE_URL` | ✅ | Base URL bukti transfer |
+| `TZ` | ❌ | Timezone (default Asia/Jakarta) |
+| `RECEIPT_TREASURER_NAME` | ❌ | Nama bendahara di nota |
+| `RECEIPT_SIGNATURE_URL` | ❌ | URL tanda tangan/cap nota |
 | `LOG_LEVEL` | ❌ | Level logging (default: info) |
 
 ## API Endpoints
