@@ -195,41 +195,129 @@ export async function checkWkhtmltopdf(): Promise<HealthResult> {
   });
 }
 
+function aiErrorMessage(error: any): string {
+  const status = error?.response?.status;
+  const detail = error?.response?.data?.error?.message || error.message;
+  if (status === 401) return `AI API key invalid (401): ${detail}`;
+  if (status === 429) return `AI API rate limited (429): ${detail}`;
+  if (status) return `AI API error (${status}): ${detail}`;
+  return detail;
+}
+
+// AI_BASE_URL points at the chat-completions endpoint (same default as
+// src/bot/ai.ts); the provider health endpoint lives at /api/health on the
+// same host, e.g. https://9router.pingsut.com/api/health -> {"ok":true}.
+function getHealthUrl(baseUrl: string): string {
+  const trimmed = baseUrl.replace(/\/+$/, '');
+  if (trimmed.endsWith('/v1/chat/completions')) {
+    return trimmed.slice(0, -'/v1/chat/completions'.length) + '/api/health';
+  }
+  if (trimmed.endsWith('/chat/completions')) {
+    return trimmed.slice(0, -'/chat/completions'.length) + '/api/health';
+  }
+  return `${trimmed}/api/health`;
+}
+
+const AI_BASE_URL_DEFAULT = 'https://9router.pingsut.com/v1/chat/completions';
+const AI_MODEL_DEFAULT = 'gpt-codek';
+
+// Lightweight check used by /api/health: GET provider /api/health, no tokens generated.
 export async function checkAiApi(): Promise<HealthResult> {
   const start = Date.now();
   const apiKey = process.env.AI_API_KEY;
-  const baseUrl = process.env.AI_BASE_URL;
-  const model = process.env.AI_MODEL;
+  const baseUrl = process.env.AI_BASE_URL || AI_BASE_URL_DEFAULT;
 
-  if (!apiKey || !baseUrl) {
+  if (!apiKey) {
     return { service: 'AI API', status: 'warning', message: 'Not configured' };
   }
 
   try {
-    const response = await axios.post(baseUrl, {
-      model: model,
-      messages: [{ role: 'user', content: 'Hi' }]
-    }, {
-      headers: {
-        'Authorization': `Bearer ${apiKey}`,
-        'Content-Type': 'application/json'
-      },
-      timeout: 15000
+    const response = await axios.get(getHealthUrl(baseUrl), {
+      headers: { 'Authorization': `Bearer ${apiKey}` },
+      timeout: 5000
     });
+    if (response.data?.ok !== true) {
+      return {
+        service: 'AI API',
+        status: 'error',
+        message: 'AI API health check did not return ok:true',
+        latency: Date.now() - start
+      };
+    }
     return {
       service: 'AI API',
       status: 'ok',
-      message: `Model ${model} available`,
+      message: 'AI API healthy',
       latency: Date.now() - start
     };
   } catch (error: any) {
     return {
       service: 'AI API',
       status: 'error',
-      message: error?.response?.data?.error?.message || error.message,
+      message: aiErrorMessage(error),
       latency: Date.now() - start
     };
   }
+}
+
+let deepCheckCache: { at: number; result: HealthResult } | null = null;
+const DEEP_CHECK_CACHE_TTL_MS = 10 * 60_000;
+
+// Deep check used by /api/health/ai only: a real 1-token chat completion,
+// result cached 10 minutes so monitoring doesn't burn tokens.
+export async function checkAiApiDeep(): Promise<HealthResult> {
+  if (deepCheckCache && Date.now() - deepCheckCache.at < DEEP_CHECK_CACHE_TTL_MS) {
+    return { ...deepCheckCache.result, message: `${deepCheckCache.result.message} (cached)` };
+  }
+
+  const start = Date.now();
+  const apiKey = process.env.AI_API_KEY;
+  const baseUrl = process.env.AI_BASE_URL || AI_BASE_URL_DEFAULT;
+  const model = process.env.AI_MODEL || AI_MODEL_DEFAULT;
+
+  if (!apiKey) {
+    return { service: 'AI API (deep)', status: 'warning', message: 'Not configured' };
+  }
+
+  let result: HealthResult;
+  try {
+    const response = await axios.post(baseUrl, {
+      model,
+      messages: [{ role: 'user', content: 'Hi' }],
+      max_tokens: 1
+    }, {
+      headers: {
+        'Authorization': `Bearer ${apiKey}`,
+        'Content-Type': 'application/json'
+      },
+      timeout: 10000
+    });
+    if (!response.data?.choices?.[0]) {
+      result = {
+        service: 'AI API (deep)',
+        status: 'error',
+        message: 'AI API returned no choices',
+        latency: Date.now() - start
+      };
+    } else {
+      result = {
+        service: 'AI API (deep)',
+        status: 'ok',
+        message: `Model ${model} responded`,
+        latency: Date.now() - start
+      };
+    }
+  } catch (error: any) {
+    result = {
+      service: 'AI API (deep)',
+      status: 'error',
+      message: aiErrorMessage(error),
+      latency: Date.now() - start
+    };
+  }
+
+  deepCheckCache = { at: Date.now(), result };
+  return result;
 }
 
 export async function checkAllServices(): Promise<HealthReport> {
