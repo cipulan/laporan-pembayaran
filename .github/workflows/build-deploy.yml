@@ -84,20 +84,22 @@ jobs:
           key: ${{ secrets.PRODUCTION_SSH_KEY }}
           port: ${{ secrets.PRODUCTION_SSH_PORT }}
           script: |
-            cd /home/keuangan/laporan-pembayaran
+            set -e
+            cd /home/opc/bot-wa
 
             # Pull image terbaru
-            docker compose -f docker-compose.prod.yml pull
+            docker compose -f compose.yml pull
 
             # Restart services
-            docker compose -f docker-compose.prod.yml down
-            docker compose -f docker-compose.prod.yml up -d
+            docker compose -f compose.yml down
+            docker compose -f compose.yml up -d
 
             # Tunggu health check
             sleep 15
 
             # Cek status
-            docker compose -f docker-compose.prod.yml ps
+            docker compose -f compose.yml ps
             curl -s http://localhost:3030/api/status || echo "API starting..."
+            curl -s http://localhost:3030/api/health || echo "Health check starting..."
 
             echo "✅ Deploy complete!"
