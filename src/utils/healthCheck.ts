@@ -284,7 +284,8 @@ export async function checkAiApiDeep(): Promise<HealthResult> {
     const response = await axios.post(baseUrl, {
       model,
       messages: [{ role: 'user', content: 'Hi' }],
-      max_tokens: 1
+      max_tokens: 1,
+      stream: false
     }, {
       headers: {
         'Authorization': `Bearer ${apiKey}`,
