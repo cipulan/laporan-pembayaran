@@ -12,7 +12,7 @@ import { loadStudents, loadWhitelist } from "./src/bot/sheets";
 import { testRedisConnection, setStudentsCache, setWhitelistCache, getRedisClient } from "./src/bot/redis";
 import logger from "./src/utils/logger";
 import requestLogger from "./src/middleware/requestLogger";
-import { checkAllServices } from "./src/utils/healthCheck";
+import { checkAllServices, checkAiApiDeep } from "./src/utils/healthCheck";
 
 async function startServer() {
   const app = express();
@@ -39,8 +39,20 @@ async function startServer() {
       status: "ok",
       redis_configured: !!process.env.REDIS_URL,
       waha_configured: !!process.env.WAHA_API_URL,
-      gemini_configured: !!process.env.GEMINI_API_KEY,
+      ai_configured: !!process.env.AI_API_KEY,
     });
+  });
+
+  // Deep AI check (real 1-token completion, result cached 10 minutes).
+  // Kept off /api/health so per-minute monitoring never burns tokens.
+  app.get("/api/health/ai", async (req, res) => {
+    try {
+      const result = await checkAiApiDeep();
+      const statusCode = result.status === 'ok' ? 200 : 503;
+      res.status(statusCode).json({ ...result, timestamp: new Date().toISOString() });
+    } catch (error: any) {
+      res.status(500).json({ status: 'error', message: error.message });
+    }
   });
 
   // Health Check API

@@ -52,7 +52,7 @@
                   "status": "ok",
                   "redis_configured": true,
                   "waha_configured": true,
-                  "gemini_configured": true
+                  "ai_configured": true
                 }
               }
             }
@@ -93,6 +93,46 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HealthReport"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/health/ai": {
+      "get": {
+        "tags": ["System"],
+        "summary": "Deep health check AI API",
+        "description": "Cek mendalam AI API dengan 1-token chat completion; hasil di-cache 10 menit. Dipisah dari /api/health supaya monitoring per menit tidak membakar token.",
+        "operationId": "healthCheckAiDeep",
+        "responses": {
+          "200": {
+            "description": "AI API merespons",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "AI API bermasalah",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResult"
                 }
               }
             }
@@ -393,7 +433,7 @@
             "description": "Status konfigurasi WAHA",
             "example": true
           },
-          "gemini_configured": {
+          "ai_configured": {
             "type": "boolean",
             "description": "Status konfigurasi AI",
             "example": true

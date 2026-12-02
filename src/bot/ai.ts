@@ -82,7 +82,8 @@ Output ONLY a valid JSON object:
       model: model,
       messages: [
         { role: 'user', content: prompt }
-      ]
+      ],
+      stream: false
     },
     {
       headers: {

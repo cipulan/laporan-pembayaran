@@ -20,7 +20,7 @@ export default function App() {
           </div>
           <div>
             <h1 className="text-2xl font-extrabold tracking-tighter uppercase">SchoolFee WA Bot Dashboard</h1>
-            <p className="text-xs text-slate-500 font-medium tracking-widest uppercase">Architecture V3.0 • BullMQ + Redis + Gemini</p>
+            <p className="text-xs text-slate-500 font-medium tracking-widest uppercase">Architecture V3.0 • BullMQ + Redis + AI</p>
           </div>
         </div>
         
@@ -49,8 +49,8 @@ export default function App() {
               icon={<Activity className="w-4 h-4" />} 
             />
             <StatusCard 
-              title="Gemini AI" 
-              active={status?.gemini_configured} 
+              title="AI API" 
+              active={status?.ai_configured} 
               icon={<Settings className="w-4 h-4" />} 
             />
           </div>
@@ -74,7 +74,7 @@ export default function App() {
             <div className="space-y-4 text-sm text-slate-400 font-mono flex-1">
               <div className="p-4 rounded-lg bg-white/5 border border-white/10 flex flex-col gap-2">
                 <span className="text-cyan-400 font-bold tracking-widest text-[10px] uppercase">Producer (Express.js)</span>
-                <p className="text-xs leading-relaxed">Receives webhooks from WAHA at <code className="text-emerald-400 bg-emerald-500/10 px-1 rounded">/api/webhook/waha</code>. Checks Google Sheets whitelist. Uses Gemini AI to extract entities.</p>
+                <p className="text-xs leading-relaxed">Receives webhooks from WAHA at <code className="text-emerald-400 bg-emerald-500/10 px-1 rounded">/api/webhook/waha</code>. Checks Google Sheets whitelist. Uses AI to extract entities.</p>
               </div>
               <div className="p-4 rounded-lg bg-white/5 border border-white/10 flex flex-col gap-2">
                 <span className="text-cyan-400 font-bold tracking-widest text-[10px] uppercase">State Management (Redis)</span>
