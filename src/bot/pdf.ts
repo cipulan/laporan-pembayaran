@@ -117,7 +117,7 @@ export async function generateReceiptPDF(data: {
   try {
     await new Promise<void>((resolve, reject) => {
       exec(
-        `wkhtmltopdf --page-size A5 --orientation Landscape --margin-top 10mm --margin-bottom 10mm --margin-left 10mm --margin-right 10mm --enable-local-file-access "${tmpHtml}" "${tmpPdf}"`,
+        `wkhtmltopdf --page-size A5 --orientation Portrait --margin-top 10mm --margin-bottom 10mm --margin-left 10mm --margin-right 10mm --enable-local-file-access "${tmpHtml}" "${tmpPdf}"`,
         (error, stdout, stderr) => {
           if (error) {
             log.error({ error: stderr }, 'wkhtmltopdf error');
