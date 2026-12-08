@@ -18,10 +18,11 @@ RUN npm run build
 FROM node:22-slim
 WORKDIR /app
 
-# Install wkhtmltopdf dan curl untuk healthcheck
+# Install wkhtmltopdf, poppler-utils (pdftoppm untuk thumbnail JPG halaman 1
+# nota, dipakai og:image halaman preview) dan curl untuk healthcheck
 # wkhtmltopdf tersedia untuk amd64 dan arm64
 RUN apt-get update && \
-    apt-get install -y --no-install-recommends wkhtmltopdf curl && \
+    apt-get install -y --no-install-recommends wkhtmltopdf poppler-utils curl && \
     apt-get clean && \
     rm -rf /var/lib/apt/lists/*
 

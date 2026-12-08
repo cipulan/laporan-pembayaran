@@ -61,10 +61,25 @@ export async function sendWahaSeen(chatId: string) {
   }
 }
 
-export async function sendWahaMessage(to: string, message: string) {
+export interface SendMessageOptions {
+  /** Default true: lampirkan kartu preview untuk link pertama di pesan. */
+  linkPreview?: boolean;
+  /**
+   * Default false. Bila true, WAHA meng-upload preview kualitas tinggi ke
+   * server WA — dan kartu preview tampil BESAR di atas pesan, bukan
+   * thumbnail kecil di samping, meski og:image sudah kecil (234px).
+   * Karena itu jangan diaktifkan untuk pesan nota: preview kecil seperti
+   * saat link dikirim manual dari HP hanya didapat dengan false.
+   */
+  linkPreviewHighQuality?: boolean;
+}
+
+export async function sendWahaMessage(to: string, message: string, options: SendMessageOptions = {}) {
   const wahaUrl = process.env.WAHA_API_URL;
   const apiKey = process.env.WA_API_KEY;
   const session = process.env.WAHA_SESSION || 'default';
+  const linkPreview = options.linkPreview ?? true;
+  const linkPreviewHighQuality = options.linkPreviewHighQuality ?? false;
 
   if (!wahaUrl) {
     log.warn({ to, message }, 'WAHA URL not configured. Mock sending message.');
@@ -89,8 +104,8 @@ export async function sendWahaMessage(to: string, message: string) {
       session: session,
       chatId: chatId,
       text: message,
-      linkPreview: false,
-      linkPreviewHighQuality: false,
+      linkPreview,
+      linkPreviewHighQuality,
     }, {
       headers: {
         'accept': 'application/json',
@@ -105,13 +120,13 @@ export async function sendWahaMessage(to: string, message: string) {
   }
 }
 
-export async function sendWahaMessageToMultiple(recipients: string, message: string) {
+export async function sendWahaMessageToMultiple(recipients: string, message: string, options: SendMessageOptions = {}) {
   const recipientList = recipients.split(',').map(r => r.trim()).filter(r => r);
-  
+
   log.info({ count: recipientList.length }, 'Sending message to multiple recipients');
-  
+
   for (const recipient of recipientList) {
-    await sendWahaMessage(recipient, message);
+    await sendWahaMessage(recipient, message, options);
   }
 }
 

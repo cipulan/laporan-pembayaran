@@ -19,10 +19,18 @@ function getS3Client() {
   });
 }
 
-export async function uploadToS3(fileName: string, buffer: Buffer): Promise<string> {
+export function getNotaBaseUrl(): string {
+  if (!process.env.S3_ENDPOINT || !process.env.S3_BUCKET_NOTA) {
+    return 'https://mock-s3.com/view';
+  }
+  const bucketName = process.env.S3_BUCKET_NOTA;
+  return (process.env.NOTA_BASE_URL || `https://${bucketName}.${process.env.S3_ENDPOINT?.replace('https://', '')}`).replace(/\/$/, '');
+}
+
+export async function uploadToS3(fileName: string, buffer: Buffer, contentType = 'application/pdf'): Promise<string> {
   if (!process.env.S3_ENDPOINT || !process.env.S3_BUCKET_NOTA) {
     log.warn({ fileName }, 'S3 not configured. Skipping upload.');
-    return "https://mock-s3.com/view/receipt.pdf";
+    return `${getNotaBaseUrl()}/${fileName}`;
   }
 
   const s3 = getS3Client();
@@ -32,14 +40,13 @@ export async function uploadToS3(fileName: string, buffer: Buffer): Promise<stri
     Bucket: bucketName,
     Key: fileName,
     Body: buffer,
-    ContentType: 'application/pdf',
+    ContentType: contentType,
   });
 
   await s3.send(command);
 
-  const notaBaseUrl = (process.env.NOTA_BASE_URL || `https://${bucketName}.${process.env.S3_ENDPOINT?.replace('https://', '')}`).replace(/\/$/, '');
-  const url = `${notaBaseUrl}/${fileName}`;
-  
+  const url = `${getNotaBaseUrl()}/${fileName}`;
+
   log.info({ fileName, url }, 'File uploaded to S3');
   return url;
 }

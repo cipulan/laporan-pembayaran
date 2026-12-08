@@ -76,13 +76,47 @@ function generateReceiptNumber(): string {
   return `${year}${month}${day}-${random}`;
 }
 
+export interface GeneratedReceipt {
+  pdfBuffer: Buffer;
+  /** JPG halaman 1 PDF resolusi penuh (875x1240), untuk tombol "Lihat Gambar Nota". */
+  thumbnailBuffer: Buffer | null;
+  /**
+   * JPG halaman 1 PDF versi kecil untuk og:image (A5 @ 40 DPI = 234x331).
+   * WhatsApp menampilkan kartu BESAR bila og:image >= 300px lebar — untuk
+   * nota portrait A5 itu jadi kartu yang sangat memanjang ke atas. Lebar
+   * 100–299px membuat WhatsApp menampilkan thumbnail KECIL di samping teks,
+   * seperti preview link bukti transfer. Gagal di sini tidak menggagalkan nota.
+   */
+  ogThumbnailBuffer: Buffer | null;
+  receiptNumber: string;
+  studentInfo: string;
+  amountInWords: string;
+  amountFormatted: string;
+  date: string;
+}
+
+function runPdftoppm(pdfPath: string, outBase: string, dpi: number, quality: number): Promise<void> {
+  return new Promise<void>((resolve, reject) => {
+    exec(
+      `pdftoppm -jpeg -jpegopt quality=${quality} -r ${dpi} -f 1 -singlefile "${pdfPath}" "${outBase}"`,
+      (error, stdout, stderr) => {
+        if (error) {
+          reject(error);
+        } else {
+          resolve();
+        }
+      }
+    );
+  });
+}
+
 export async function generateReceiptPDF(data: {
   student_name: string;
   class_name: string;
   class_group: string;
   amount: number;
   keterangan: string;
-}): Promise<Buffer> {
+}): Promise<GeneratedReceipt> {
   const templatePath = join(process.cwd(), 'receipt.html');
   let html = readFileSync(templatePath, 'utf-8');
 
@@ -109,9 +143,14 @@ export async function generateReceiptPDF(data: {
   html = html.replace(/\{\{TREASURER_NAME\}\}/g, process.env.RECEIPT_TREASURER_NAME || '');
   html = html.replace(/\{\{SIGNATURE_URL\}\}/g, process.env.RECEIPT_SIGNATURE_URL || '');
 
-  const tmpHtml = join(tmpdir(), `receipt_${Date.now()}.html`);
-  const tmpPdf = join(tmpdir(), `receipt_${Date.now()}.pdf`);
-  
+  const stamp = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+  const tmpHtml = join(tmpdir(), `receipt_${stamp}.html`);
+  const tmpPdf = join(tmpdir(), `receipt_${stamp}.pdf`);
+  const tmpThumbBase = join(tmpdir(), `receipt_thumb_${stamp}`);
+  const tmpThumb = `${tmpThumbBase}.jpg`;
+  const tmpOgBase = join(tmpdir(), `receipt_og_${stamp}`);
+  const tmpOg = `${tmpOgBase}.jpg`;
+
   await writeFile(tmpHtml, html);
 
   try {
@@ -130,9 +169,42 @@ export async function generateReceiptPDF(data: {
     });
 
     const pdfBuffer = readFileSync(tmpPdf);
-    return pdfBuffer;
+
+    // Dua versi JPG halaman 1. Gagal di sini tidak boleh menggagalkan nota.
+    let thumbnailBuffer: Buffer | null = null;
+    try {
+      await runPdftoppm(tmpPdf, tmpThumbBase, 150, 80);
+      thumbnailBuffer = readFileSync(tmpThumb);
+      log.info({ size: thumbnailBuffer.length }, 'Receipt thumbnail generated');
+    } catch (err: any) {
+      log.warn({ error: err?.message }, 'pdftoppm thumbnail error, continuing without thumbnail');
+      thumbnailBuffer = null;
+    }
+
+    let ogThumbnailBuffer: Buffer | null = null;
+    try {
+      await runPdftoppm(tmpPdf, tmpOgBase, 40, 75);
+      ogThumbnailBuffer = readFileSync(tmpOg);
+      log.info({ size: ogThumbnailBuffer.length }, 'Receipt OG thumbnail generated');
+    } catch (err: any) {
+      log.warn({ error: err?.message }, 'pdftoppm OG thumbnail error, continuing without OG thumbnail');
+      ogThumbnailBuffer = null;
+    }
+
+    return {
+      pdfBuffer,
+      thumbnailBuffer,
+      ogThumbnailBuffer,
+      receiptNumber,
+      studentInfo,
+      amountInWords,
+      amountFormatted,
+      date,
+    };
   } finally {
     await unlink(tmpHtml).catch(() => {});
     await unlink(tmpPdf).catch(() => {});
+    await unlink(tmpThumb).catch(() => {});
+    await unlink(tmpOg).catch(() => {});
   }
 }
