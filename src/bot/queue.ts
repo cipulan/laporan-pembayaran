@@ -129,9 +129,9 @@ export function startWorker() {
     // mentah tanpa OG tags), kalau tidak slot preview habis dipakai JPG
     // dan kartu nota tidak pernah muncul.
     let userMsg = `Proses berhasil. Laporan pembayaran sebesar: Rp ${data.extractedData.amount.toLocaleString('id-ID')} sudah diterima.\n`;
-    userMsg += `\n🧾 Nota: ${previewUrl}`;
+    userMsg += `\n🧾 *Nota*: ${previewUrl}`;
     if (buktiTransferUrl) {
-      userMsg += `\n📎 Bukti Transfer: ${buktiTransferUrl}`;
+      userMsg += `\n📎 *Bukti Transfer*: ${buktiTransferUrl}`;
     }
     userMsg += `\n\nTerimakasih.`;
     await sendWahaMessage(data.phone, userMsg);
@@ -145,8 +145,8 @@ export function startWorker() {
 🏫 Kelas: *${data.extractedData.class_name} - ${data.extractedData.class_group || '-'}*
 💰 Nominal: *Rp ${data.extractedData.amount.toLocaleString('id-ID')}*
 📝 Keterangan: *${data.extractedData.keterangan || '-'}*
-🧾 Nota: ${previewUrl}
-📎 Bukti transfer: ${buktiTransferUrl ? buktiTransferUrl : '*Tidak ada*'}`;
+🧾 *Nota*: ${previewUrl}
+📎 *Bukti transfer*: ${buktiTransferUrl ? buktiTransferUrl : '*Tidak ada*'}`;
       await sendWahaMessageToMultiple(adminRecipients, adminMsg);
     }
 

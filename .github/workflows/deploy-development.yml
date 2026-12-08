@@ -1,0 +1,77 @@
+name: Deploy to Development
+
+# Auto-deploy ke server development setiap push ke branch development.
+# Server: cloud.pingsut.com:3322 (user keuangan, /home/keuangan/laporan-pembayaran)
+# Dijalankan langsung dari source via tsx (start-devel.sh), bukan Docker.
+# SSH key tersimpan di secret SSH_KEY_KEUANGAN_CLOUD.
+
+on:
+  push:
+    branches: [development]
+  workflow_dispatch:
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run lint
+        run: npm run lint
+
+  deploy:
+    needs: lint
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Deploy to Development Server
+        uses: appleboy/ssh-action@v1
+        with:
+          host: cloud.pingsut.com
+          username: keuangan
+          key: ${{ secrets.SSH_KEY_KEUANGAN_CLOUD }}
+          port: 3322
+          script: |
+            set -e
+            cd /home/keuangan/laporan-pembayaran
+
+            echo "📥 Pull latest development..."
+            git pull --ff-only origin development
+
+            # Node terinstall via hermit di path ini (bukan node sistem).
+            export PATH="$HOME/.cache/hermit/environments/laporan-pembayaran-193bce2437be/abf12a6057866685:$PATH"
+            echo "📦 Node: $(node --version)"
+
+            echo "📦 Install dependencies..."
+            npm ci --no-audit --no-fund
+
+            # Thumbnail nota butuh pdftoppm; PDF butuh wkhtmltopdf.
+            # Bila tidak ada, deploy tetap jalan (kode fallback tanpa thumbnail),
+            # tapi kartu preview WhatsApp jadi tanpa gambar.
+            command -v pdftoppm >/dev/null 2>&1 || echo "⚠️ WARNING: pdftoppm (poppler-utils) tidak ditemukan di server"
+            command -v wkhtmltopdf >/dev/null 2>&1 || echo "⚠️ WARNING: wkhtmltopdf tidak ditemukan di server"
+
+            echo "🛑 Stop bot lama..."
+            pkill -f "server.ts" || true
+            sleep 2
+
+            echo "🚀 Start bot..."
+            ./start-devel.sh
+            sleep 5
+
+            echo "🔍 Status:"
+            curl -s http://localhost:3000/api/status || echo "API starting..."
+            tail -n 20 /tmp/bot-wa.log || true
+
+            echo "✅ Deploy complete!"
