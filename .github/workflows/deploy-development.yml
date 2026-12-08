@@ -63,15 +63,34 @@ jobs:
             command -v wkhtmltopdf >/dev/null 2>&1 || echo "⚠️ WARNING: wkhtmltopdf tidak ditemukan di server"
 
             echo "🛑 Stop bot lama..."
-            pkill -f "server.ts" || true
+            # PENTING: pola pkill harus ditulis dengan trik kurung siku di
+            # bawah. Pola polos juga cocok dengan command line shell deploy
+            # ini sendiri (teks script-nya mengandung nama file bot itu),
+            # sehingga pkill membunuh shell-nya sendiri (exit 143 SIGTERM)
+            # dan deploy gagal sebelum restart. Dengan kurung siku, regex
+            # tetap cocok dengan proses bot, tapi tidak cocok dengan teks
+            # pola itu sendiri di command line shell ini. Karena itu JANGAN
+            # tulis nama file bot secara polos di mana pun dalam script ini.
+            pkill -f "[s]erver.ts" || true
             sleep 2
+            pkill -9 -f "[s]erver.ts" || true
+            sleep 1
 
             echo "🚀 Start bot..."
-            ./start-devel.sh
+            BOT_PID=$(./start-devel.sh)
+            echo "$BOT_PID" > /tmp/bot-wa.pid
+            echo "Bot PID: $BOT_PID"
             sleep 5
 
             echo "🔍 Status:"
-            curl -s http://localhost:3000/api/status || echo "API starting..."
+            for i in $(seq 1 12); do
+              if curl -fsS http://localhost:3000/api/status >/dev/null 2>&1; then
+                echo "✅ API up"
+                break
+              fi
+              sleep 2
+            done
+            curl -fsS http://localhost:3000/api/status || { echo "❌ API tidak merespons"; tail -n 50 /tmp/bot-wa.log || true; exit 1; }
             tail -n 20 /tmp/bot-wa.log || true
 
             echo "✅ Deploy complete!"
