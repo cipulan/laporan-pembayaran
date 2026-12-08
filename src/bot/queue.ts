@@ -141,10 +141,16 @@ export function startWorker() {
       userMsg += `\n📎 *Bukti Transfer*: ${buktiTransferUrl}`;
     }
     userMsg += `\n\nTerimakasih.`;
+    // Preview aktif (default), tapi linkPreviewHighQuality tetap mati
+    // (default false di waha.ts): mode high-quality membuat kartu tampil
+    // besar di atas pesan, sedangkan tanpa itu kartu tampil kecil di samping
+    // seperti saat link dikirim manual dari HP.
     await sendWahaMessage(data.phone, userMsg);
 
     const adminRecipients = process.env.ADMIN_PHONE_NUMBER;
     if (adminRecipients) {
+      // Laporan ke admin/group sengaja tanpa preview: link tampil sebagai
+      // teks biasa saja, kartu preview dimatikan (linkPreview: false).
       const adminMsg = `Pembayaran baru tercatat:
 
 👤 Guru: *${data.teacherName || '-'}*
@@ -154,7 +160,7 @@ export function startWorker() {
 📝 Keterangan: *${data.extractedData.keterangan || '-'}*
 🧾 *Nota*: ${previewUrl}
 📎 *Bukti transfer*: ${buktiTransferUrl ? buktiTransferUrl : '*Tidak ada*'}`;
-      await sendWahaMessageToMultiple(adminRecipients, adminMsg);
+      await sendWahaMessageToMultiple(adminRecipients, adminMsg, { linkPreview: false });
     }
 
     log.info({ jobId: job.id, userId: data.phone, b2Url, previewUrl }, 'Payment job completed');
@@ -179,7 +185,7 @@ export function startWorker() {
     log.error({ jobId: job?.id, error: err.message }, 'Job failed');
     const adminRecipients = process.env.ADMIN_PHONE_NUMBER;
     if (adminRecipients) {
-      await sendWahaMessageToMultiple(adminRecipients, `⚠️ System Error: Job ${job?.id} failed.\nError: ${err.message}`);
+      await sendWahaMessageToMultiple(adminRecipients, `⚠️ System Error: Job ${job?.id} failed.\nError: ${err.message}`, { linkPreview: false });
     }
   });
 }
