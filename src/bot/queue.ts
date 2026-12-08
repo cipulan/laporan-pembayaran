@@ -4,17 +4,22 @@ import { PaymentJobData } from '../types';
 import { downloadWahaMedia } from './waha';
 import { appendTransaction } from './sheets';
 import { generateReceiptPDF } from './pdf';
-import { uploadToS3, uploadBuktiTransferS3 } from './s3';
+import { buildPreviewHtml } from './preview';
+import { uploadToS3, uploadBuktiTransferS3, getNotaBaseUrl } from './s3';
 import { sendWahaMessage, sendWahaMessageToMultiple } from './waha';
 import { createModuleLogger } from '../utils/logger';
 
 const log = createModuleLogger('queue');
 
-function generateFileName(ext: string): string {
+function generateBaseName(): string {
   const now = new Date();
   const date = now.toISOString().slice(0, 10).replace(/-/g, '');
   const time = now.toTimeString().slice(0, 8).replace(/:/g, '');
-  return `${date}_${time}.${ext}`;
+  return `${date}_${time}`;
+}
+
+function generateFileName(ext: string): string {
+  return `${generateBaseName()}.${ext}`;
 }
 
 let paymentQueue: Queue | null = null;
@@ -61,7 +66,9 @@ export function startWorker() {
     }
 
     // Step 6: Generate and Upload Receipt (Done before sheets to save URL)
-    const pdfBuffer = await generateReceiptPDF({
+    // Satu base name untuk PDF + thumbnail + halaman preview agar ketiganya
+    // selalu berpasangan (mis. 20261206_140608.pdf/.jpg/.html).
+    const receipt = await generateReceiptPDF({
       student_name: data.extractedData.student_name,
       class_name: data.extractedData.class_name,
       class_group: data.extractedData.class_group || '',
@@ -69,8 +76,39 @@ export function startWorker() {
       keterangan: data.extractedData.keterangan,
     });
 
-    const pdfFileName = generateFileName('pdf');
-    const b2Url = await uploadToS3(pdfFileName, pdfBuffer);
+    const baseName = generateBaseName();
+    const pdfFileName = `${baseName}.pdf`;
+    const b2Url = await uploadToS3(pdfFileName, receipt.pdfBuffer);
+
+    // Halaman preview HTML (Opsi 2) + thumbnail JPG halaman 1 PDF.
+    // Link yang dikirim ke WA adalah halaman preview ini, bukan PDF langsung,
+    // supaya WhatsApp bisa menampilkan kartu preview dan PDF baru terunduh
+    // bila penerima menekan tombol di halaman tersebut.
+    // Bila langkah ini gagal (mis. pdftoppm belum tersedia), nota tetap
+    // terkirim dengan link PDF lama — pembayaran tidak boleh gagal karenanya.
+    let previewUrl = b2Url;
+    try {
+      let thumbnailUrl: string | null = null;
+      if (receipt.thumbnailBuffer) {
+        thumbnailUrl = await uploadToS3(`${baseName}.jpg`, receipt.thumbnailBuffer, 'image/jpeg');
+      }
+      const previewFileName = `${baseName}.html`;
+      const previewHtml = buildPreviewHtml({
+        receiptNumber: receipt.receiptNumber,
+        studentInfo: receipt.studentInfo,
+        amountInWords: receipt.amountInWords,
+        amountFormatted: receipt.amountFormatted,
+        date: receipt.date,
+        keterangan: data.extractedData.keterangan,
+        pdfUrl: b2Url,
+        thumbnailUrl,
+        previewUrl: `${getNotaBaseUrl()}/${previewFileName}`,
+      });
+      previewUrl = await uploadToS3(previewFileName, Buffer.from(previewHtml, 'utf-8'), 'text/html');
+    } catch (err: any) {
+      log.warn({ jobId: job.id, error: err?.message }, 'Preview page failed, falling back to PDF link');
+      previewUrl = b2Url;
+    }
 
     // Step 5: Data Persistence
     await appendTransaction({
@@ -89,7 +127,7 @@ export function startWorker() {
     if (buktiTransferUrl) {
       userMsg += `\n📎 Bukti Transfer: ${buktiTransferUrl}`;
     }
-    userMsg += `\n🧾 Nota: ${b2Url}`;
+    userMsg += `\n🧾 Nota: ${previewUrl}`;
     userMsg += `\n\nTerimakasih.`;
     await sendWahaMessage(data.phone, userMsg);
 
@@ -103,11 +141,11 @@ export function startWorker() {
 💰 Nominal: *Rp ${data.extractedData.amount.toLocaleString('id-ID')}*
 📝 Keterangan: *${data.extractedData.keterangan || '-'}*
 📎 Bukti transfer: ${buktiTransferUrl ? buktiTransferUrl : '*Tidak ada*'}
-🧾 Nota: ${b2Url}`;
+🧾 Nota: ${previewUrl}`;
       await sendWahaMessageToMultiple(adminRecipients, adminMsg);
     }
 
-    log.info({ jobId: job.id, userId: data.phone, b2Url }, 'Payment job completed');
+    log.info({ jobId: job.id, userId: data.phone, b2Url, previewUrl }, 'Payment job completed');
 
   }, { 
     connection: redis,

@@ -89,8 +89,8 @@ export async function sendWahaMessage(to: string, message: string) {
       session: session,
       chatId: chatId,
       text: message,
-      linkPreview: false,
-      linkPreviewHighQuality: false,
+      linkPreview: true,
+      linkPreviewHighQuality: true,
     }, {
       headers: {
         'accept': 'application/json',

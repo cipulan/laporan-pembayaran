@@ -76,13 +76,24 @@ function generateReceiptNumber(): string {
   return `${year}${month}${day}-${random}`;
 }
 
+export interface GeneratedReceipt {
+  pdfBuffer: Buffer;
+  /** JPG halaman 1 PDF, atau null bila pdftoppm gagal / tidak tersedia. */
+  thumbnailBuffer: Buffer | null;
+  receiptNumber: string;
+  studentInfo: string;
+  amountInWords: string;
+  amountFormatted: string;
+  date: string;
+}
+
 export async function generateReceiptPDF(data: {
   student_name: string;
   class_name: string;
   class_group: string;
   amount: number;
   keterangan: string;
-}): Promise<Buffer> {
+}): Promise<GeneratedReceipt> {
   const templatePath = join(process.cwd(), 'receipt.html');
   let html = readFileSync(templatePath, 'utf-8');
 
@@ -109,9 +120,12 @@ export async function generateReceiptPDF(data: {
   html = html.replace(/\{\{TREASURER_NAME\}\}/g, process.env.RECEIPT_TREASURER_NAME || '');
   html = html.replace(/\{\{SIGNATURE_URL\}\}/g, process.env.RECEIPT_SIGNATURE_URL || '');
 
-  const tmpHtml = join(tmpdir(), `receipt_${Date.now()}.html`);
-  const tmpPdf = join(tmpdir(), `receipt_${Date.now()}.pdf`);
-  
+  const stamp = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+  const tmpHtml = join(tmpdir(), `receipt_${stamp}.html`);
+  const tmpPdf = join(tmpdir(), `receipt_${stamp}.pdf`);
+  const tmpThumbBase = join(tmpdir(), `receipt_thumb_${stamp}`);
+  const tmpThumb = `${tmpThumbBase}.jpg`;
+
   await writeFile(tmpHtml, html);
 
   try {
@@ -130,9 +144,42 @@ export async function generateReceiptPDF(data: {
     });
 
     const pdfBuffer = readFileSync(tmpPdf);
-    return pdfBuffer;
+
+    // Thumbnail JPG halaman 1 untuk og:image halaman preview (WhatsApp).
+    // Gagal di sini tidak boleh menggagalkan nota: fallback ke tanpa thumbnail.
+    let thumbnailBuffer: Buffer | null = null;
+    try {
+      await new Promise<void>((resolve, reject) => {
+        exec(
+          `pdftoppm -jpeg -jpegopt quality=80 -r 150 -f 1 -singlefile "${tmpPdf}" "${tmpThumbBase}"`,
+          (error, stdout, stderr) => {
+            if (error) {
+              log.warn({ error: stderr }, 'pdftoppm error, continuing without thumbnail');
+              reject(error);
+            } else {
+              resolve();
+            }
+          }
+        );
+      });
+      thumbnailBuffer = readFileSync(tmpThumb);
+      log.info({ size: thumbnailBuffer.length }, 'Receipt thumbnail generated');
+    } catch {
+      thumbnailBuffer = null;
+    }
+
+    return {
+      pdfBuffer,
+      thumbnailBuffer,
+      receiptNumber,
+      studentInfo,
+      amountInWords,
+      amountFormatted,
+      date,
+    };
   } finally {
     await unlink(tmpHtml).catch(() => {});
     await unlink(tmpPdf).catch(() => {});
+    await unlink(tmpThumb).catch(() => {});
   }
 }
