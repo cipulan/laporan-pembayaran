@@ -47,6 +47,16 @@ jobs:
             cd /home/keuangan/laporan-pembayaran
 
             echo "📥 Pull latest development..."
+            # package-lock.json (dan package.json) tidak boleh diubah di
+            # server: sumber kebenaran versi adalah lockfile yang
+            # ter-commit di git. Bila ada yang menjalankan `npm install`
+            # di server, npm menulis ulang field "version" di lockfile
+            # sehingga git pull menolak (local changes would be
+            # overwritten) — seperti yang terjadi pada deploy 2026-12-08.
+            # Kembalikan kedua file ke keadaan branch sebelum pull.
+            # Install di server selalu via `npm ci` (tidak menulis
+            # lockfile), jadi tidak ada yang hilang.
+            git checkout -- package-lock.json package.json
             git pull --ff-only origin development
 
             # Node terinstall via hermit di path ini (bukan node sistem).
