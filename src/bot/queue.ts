@@ -92,6 +92,12 @@ export function startWorker() {
       if (receipt.thumbnailBuffer) {
         thumbnailUrl = await uploadToS3(`${baseName}.jpg`, receipt.thumbnailBuffer, 'image/jpeg');
       }
+      // Versi kecil khusus og:image (234px lebar) agar WhatsApp menampilkan
+      // thumbnail kecil di samping teks, bukan kartu besar yang memanjang.
+      let ogThumbnailUrl: string | null = null;
+      if (receipt.ogThumbnailBuffer) {
+        ogThumbnailUrl = await uploadToS3(`${baseName}-og.jpg`, receipt.ogThumbnailBuffer, 'image/jpeg');
+      }
       const previewFileName = `${baseName}.html`;
       const previewHtml = buildPreviewHtml({
         receiptNumber: receipt.receiptNumber,
@@ -102,6 +108,7 @@ export function startWorker() {
         keterangan: data.extractedData.keterangan,
         pdfUrl: b2Url,
         thumbnailUrl,
+        ogThumbnailUrl,
         previewUrl: `${getNotaBaseUrl()}/${previewFileName}`,
       });
       previewUrl = await uploadToS3(previewFileName, Buffer.from(previewHtml, 'utf-8'), 'text/html');

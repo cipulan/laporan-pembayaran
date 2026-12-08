@@ -19,8 +19,14 @@ export interface PreviewData {
   date: string;
   keterangan: string;
   pdfUrl: string;
-  /** URL JPG thumbnail halaman 1, atau null bila thumbnail gagal dibuat. */
+  /** URL JPG thumbnail halaman 1 resolusi penuh, untuk tombol "Lihat Gambar Nota". */
   thumbnailUrl: string | null;
+  /**
+   * URL JPG kecil (234px lebar) untuk og:image. WhatsApp memakai lebar
+   * og:image untuk memilih bentuk kartu: >= 300px jadi kartu besar,
+   * 100–299px jadi thumbnail kecil di samping teks.
+   */
+  ogThumbnailUrl: string | null;
   previewUrl: string;
 }
 
@@ -38,8 +44,11 @@ export function buildPreviewHtml(data: PreviewData): string {
   const description = `Kwitansi pembayaran — ${data.date}. Tap untuk melihat nota, PDF hanya terunduh bila Anda tap Unduh.`;
   const keterangan = data.keterangan ? data.keterangan : '-';
 
-  const ogImage = data.thumbnailUrl
-    ? `<meta property="og:image" content="${escapeHtml(data.thumbnailUrl)}">\n<meta property="og:image:type" content="image/jpeg">`
+  // og:image memakai versi kecil; bila gagal dibuat, fallback ke thumbnail
+  // penuh (kartu jadi besar, tapi preview tetap ada).
+  const ogImageUrl = data.ogThumbnailUrl ?? data.thumbnailUrl;
+  const ogImage = ogImageUrl
+    ? `<meta property="og:image" content="${escapeHtml(ogImageUrl)}">\n<meta property="og:image:type" content="image/jpeg">`
     : '';
   const imageButton = data.thumbnailUrl
     ? `<a class="btn ghost" href="${escapeHtml(data.thumbnailUrl)}">Lihat Gambar Nota</a>`
