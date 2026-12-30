@@ -128,10 +128,15 @@ async function startServer() {
     logger.warn({ error }, "Failed to start background worker.");
   }
 
-  // Vite middleware for frontend development
-  if (process.env.NODE_ENV !== "production") {
+  // Vite middleware for frontend development.
+  // SECURITY: Vite dev middleware must never be exposed by default.
+  // It is only enabled with an explicit opt-in for local development
+  // (ENABLE_VITE_DEV=true); deployed servers serve the built dist/
+  // even when NODE_ENV is unset. A publicly reachable Vite dev
+  // server was exploited for RCE on the development server.
+  if (process.env.ENABLE_VITE_DEV === "true" && process.env.NODE_ENV !== "production") {
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: { middlewareMode: true, fs: { strict: true } },
       appType: "spa",
     });
     app.use(vite.middlewares);

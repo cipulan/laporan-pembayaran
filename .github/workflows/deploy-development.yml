@@ -66,6 +66,16 @@ jobs:
             echo "📦 Install dependencies..."
             npm ci --no-audit --no-fund
 
+            # SECURITY: server development ini terekspos publik, jadi
+            # frontend wajib disajikan dari hasil build (dist/), bukan
+            # Vite dev middleware. Build di sini dan jalankan dengan
+            # NODE_ENV=production; ENABLE_VITE_DEV tidak boleh di-set
+            # di server mana pun yang bisa diakses dari internet.
+            echo "🏗️ Build frontend..."
+            npm run build
+            export NODE_ENV=production
+            unset ENABLE_VITE_DEV
+
             # Thumbnail nota butuh pdftoppm; PDF butuh wkhtmltopdf.
             # Bila tidak ada, deploy tetap jalan (kode fallback tanpa thumbnail),
             # tapi kartu preview WhatsApp jadi tanpa gambar.
