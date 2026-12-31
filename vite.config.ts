@@ -12,6 +12,7 @@ export default defineConfig(() => {
       },
     },
     server: {
+      fs: { strict: true },
       hmr: process.env.DISABLE_HMR !== 'true',
       watch: process.env.DISABLE_HMR === 'true' ? null : {},
       allowedHosts: ['admin-ppdb.pingsut.com'],
